@@ -1,0 +1,1306 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Bé Khéo Tay - Sáng Tạo Từ Những Nguyên Vật Liệu</title>
+    <!-- Tải Tailwind CSS và Font chữ Quicksand tròn trịa, thân thiện với trẻ mầm non -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            font-family: 'Quicksand', sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none; /* Ngăn cuộn trang khi trẻ kéo thả trên màn hình cảm ứng */
+        }
+
+        body {
+            background: linear-gradient(135deg, #89f7fe 0%, #66a6ff 100%);
+            overflow: hidden;
+            margin: 0;
+            padding: 0;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Khung tỷ lệ 16:9 co giãn linh hoạt cho Tivi cảm ứng và Máy tính */
+        #game-container {
+            width: 100%;
+            height: 100%;
+            max-width: 177.78vh; /* 16/9 * 100vh */
+            max-height: 56.25vw; /* 9/16 * 100vw */
+            background: linear-gradient(180deg, #E0F7FA 0%, #FFF9C4 70%, #C8E6C9 100%);
+            position: relative;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+            border-radius: 24px;
+            overflow: hidden;
+            border: 8px solid #FFFFFF;
+        }
+
+        /* Hiệu ứng nút bấm nổi 3D kiểu hoạt hình */
+        .btn-3d {
+            transition: all 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 6px 0 rgba(0, 0, 0, 0.2), 0 10px 20px rgba(0, 0, 0, 0.15);
+            cursor: pointer;
+        }
+        .btn-3d:hover {
+            transform: translateY(-3px) scale(1.03);
+        }
+        .btn-3d:active {
+            transform: translateY(4px) scale(0.98);
+            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.2);
+        }
+
+        /* Hiệu ứng phát sáng khi hoàn thành hình */
+        @keyframes glowPulse {
+            0%, 100% { filter: drop-shadow(0 0 12px #FFD700) drop-shadow(0 0 25px #FF9800); transform: scale(1); }
+            50% { filter: drop-shadow(0 0 22px #FFEB3B) drop-shadow(0 0 40px #FF5722); transform: scale(1.04); }
+        }
+        .completed-glow {
+            animation: glowPulse 1.5s infinite ease-in-out;
+        }
+
+        /* Hiệu ứng nhún nhảy cho Bạn Thỏ */
+        @keyframes bunnyBounce {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-8px) rotate(2deg); }
+        }
+        .bunny-idle {
+            animation: bunnyBounce 2.5s infinite ease-in-out;
+        }
+
+        @keyframes bunnyCelebrate {
+            0%, 100% { transform: translateY(0) scale(1); }
+            25% { transform: translateY(-20px) scale(1.08) rotate(-5deg); }
+            75% { transform: translateY(-20px) scale(1.08) rotate(5deg); }
+        }
+        .bunny-happy {
+            animation: bunnyCelebrate 0.8s ease-in-out 2;
+        }
+
+        /* Vật thể đang được kéo */
+        .dragging-item {
+            position: fixed !important;
+            z-index: 9999 !important;
+            pointer-events: none;
+            transform: translate(-50%, -50%) scale(1.15) !important;
+            filter: drop-shadow(0 15px 15px rgba(0,0,0,0.3));
+            transition: none !important;
+        }
+
+        /* Đường viền đứt nét cho khuôn mẫu */
+        .slot-dashed {
+            stroke-dasharray: 10, 8;
+            animation: dashMove 20s linear infinite;
+        }
+        @keyframes dashMove {
+            to { stroke-dashoffset: -200; }
+        }
+
+        /* Pháo giấy chúc mừng */
+        .confetti {
+            position: absolute;
+            width: 14px;
+            height: 14px;
+            border-radius: 4px;
+            animation: fall linear forwards;
+            z-index: 100;
+            pointer-events: none;
+        }
+        @keyframes fall {
+            to {
+                transform: translateY(105vh) rotate(720deg);
+            }
+        }
+
+        /* Hiệu ứng nhịp thở thu hút cho nút BẮT ĐẦU CHƠI ở slide đầu */
+        @keyframes pulseGlowBtn {
+            0%, 100% { transform: scale(1); box-shadow: 0 8px 0 #14532D, 0 15px 30px rgba(22, 163, 74, 0.45); }
+            50% { transform: scale(1.04); box-shadow: 0 10px 0 #14532D, 0 20px 40px rgba(22, 163, 74, 0.65); }
+        }
+        .btn-start-hero {
+            animation: pulseGlowBtn 2s infinite ease-in-out;
+            text-shadow: 0 3px 0 #14532D, 0 0 8px rgba(0, 0, 0, 0.35);
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <!-- ==================== THANH TRẠNG THÁI PHÍA TRÊN ==================== -->
+    <header id="top-bar" class="hidden absolute top-0 left-0 right-0 h-20 px-6 flex items-center justify-between bg-white/80 backdrop-blur-md border-b-4 border-amber-200 z-30">
+        <!-- Tiêu đề thử thách -->
+        <div class="flex items-center gap-3">
+            <span id="level-badge" class="bg-gradient-to-r from-orange-400 to-pink-500 text-white font-extrabold px-4 py-1.5 rounded-full text-lg shadow">
+                THỬ THÁCH 1/3
+            </span>
+            <h2 id="level-title" class="text-xl md:text-2xl font-extrabold text-teal-800">
+                BÉ XẾP HÌNH BẰNG QUE KEM
+            </h2>
+        </div>
+
+        <!-- Bảng 3 Ngôi Sao Phần Thưởng -->
+        <div class="flex items-center gap-2 bg-amber-100/90 px-4 py-1.5 rounded-full border-2 border-amber-300 shadow-inner">
+            <span class="text-amber-800 font-bold text-base mr-1 hidden sm:inline">Ngôi sao:</span>
+            <div id="star-1" class="w-9 h-9 transition-all duration-500 opacity-30 grayscale">⭐</div>
+            <div id="star-2" class="w-9 h-9 transition-all duration-500 opacity-30 grayscale">⭐</div>
+            <div id="star-3" class="w-9 h-9 transition-all duration-500 opacity-30 grayscale">⭐</div>
+        </div>
+
+        <!-- Các nút điều khiển nhanh -->
+        <div class="flex items-center gap-3">
+            <button id="btn-music" onclick="toggleMusic()" title="Bật hoặc tắt nhạc nền" class="btn-3d bg-sky-400 hover:bg-sky-500 text-white font-bold px-3.5 py-2 rounded-2xl text-xl border-2 border-white">
+                🔊
+            </button>
+            <button onclick="restartCurrentLevel()" title="Chơi lại thử thách này" class="btn-3d bg-amber-400 hover:bg-amber-500 text-amber-950 font-extrabold px-4 py-2 rounded-2xl text-base md:text-lg border-2 border-white flex items-center gap-1">
+                🔄 CHƠI LẠI
+            </button>
+            <button id="btn-finish-level" onclick="completeCurrentLevel()" title="Hoàn thành thử thách" class="btn-3d bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold px-5 py-2 rounded-2xl text-base md:text-lg border-2 border-white flex items-center gap-1">
+                ✅ HOÀN THÀNH
+            </button>
+        </div>
+    </header>
+
+    <!-- ==================== MÀN HÌNH CHÀO MỪNG (START SCREEN) ==================== -->
+    <section id="screen-start" class="w-full h-full flex flex-col items-center justify-center gap-3 md:gap-4 py-3 px-6 relative z-20">
+        <!-- Trang trí mây và mặt trời -->
+        <div class="absolute top-4 left-8 text-5xl animate-pulse pointer-events-none">☀️</div>
+        <div class="absolute top-6 right-12 text-5xl opacity-85 pointer-events-none">☁️</div>
+        <div class="absolute bottom-4 left-8 text-4xl pointer-events-none">🌼</div>
+        <div class="absolute bottom-4 right-8 text-4xl pointer-events-none">🍄</div>
+
+        <!-- Nhân vật Bạn Thỏ 3D ở màn hình chính -->
+        <div class="w-28 h-28 md:w-32 md:h-32 bunny-idle drop-shadow-xl shrink-0">
+            <svg viewBox="0 0 200 200" class="w-full h-full">
+                <defs>
+                    <radialGradient id="furGrad" cx="40%" cy="35%" r="65%">
+                        <stop offset="0%" stop-color="#FFFFFF"/>
+                        <stop offset="75%" stop-color="#F3F4F6"/>
+                        <stop offset="100%" stop-color="#D1D5DB"/>
+                    </radialGradient>
+                    <linearGradient id="earInner" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#F472B6"/>
+                        <stop offset="100%" stop-color="#FBCFE8"/>
+                    </linearGradient>
+                    <linearGradient id="shirtGrad" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="#FB923C"/>
+                        <stop offset="100%" stop-color="#EA580C"/>
+                    </linearGradient>
+                </defs>
+                <!-- Tai trái -->
+                <ellipse cx="72" cy="48" rx="16" ry="42" transform="rotate(-12 72 48)" fill="url(#furGrad)" stroke="#E5E7EB" stroke-width="2"/>
+                <ellipse cx="72" cy="50" rx="8" ry="30" transform="rotate(-12 72 50)" fill="url(#earInner)"/>
+                <!-- Tai phải -->
+                <ellipse cx="128" cy="48" rx="16" ry="42" transform="rotate(12 128 48)" fill="url(#furGrad)" stroke="#E5E7EB" stroke-width="2"/>
+                <ellipse cx="128" cy="50" rx="8" ry="30" transform="rotate(12 128 50)" fill="url(#earInner)"/>
+                <!-- Thân áo -->
+                <path d="M55,190 C55,145 145,145 145,190 Z" fill="url(#shirtGrad)"/>
+                <circle cx="100" cy="172" r="6" fill="#FEF08A"/>
+                <!-- Đầu thỏ -->
+                <circle cx="100" cy="112" r="50" fill="url(#furGrad)" stroke="#E5E7EB" stroke-width="2"/>
+                <!-- Má hồng -->
+                <ellipse cx="68" cy="122" rx="11" ry="7" fill="#F9A8D4" opacity="0.7"/>
+                <ellipse cx="132" cy="122" rx="11" ry="7" fill="#F9A8D4" opacity="0.7"/>
+                <!-- Mắt long lanh -->
+                <circle cx="80" cy="105" r="8" fill="#1F2937"/>
+                <circle cx="83" cy="102" r="3" fill="#FFFFFF"/>
+                <circle cx="120" cy="105" r="8" fill="#1F2937"/>
+                <circle cx="123" cy="102" r="3" fill="#FFFFFF"/>
+                <!-- Mũi và miệng cười -->
+                <ellipse cx="100" cy="118" rx="7" ry="5" fill="#EC4899"/>
+                <path d="M90,126 Q100,136 110,126" fill="none" stroke="#374151" stroke-width="3.5" stroke-linecap="round"/>
+            </svg>
+        </div>
+
+        <!-- Bảng tên trò chơi nổi bật, rõ chữ -->
+        <div class="bg-white px-8 py-4 md:px-12 md:py-5 rounded-[28px] shadow-2xl border-[5px] border-amber-400 text-center max-w-4xl w-full shrink-0">
+            <span class="inline-block bg-teal-100 text-teal-900 font-extrabold px-4 py-1 rounded-full text-sm md:text-base mb-1.5 border-2 border-teal-300">
+                🎨 TRÒ CHƠI GIÁO DỤC MẦM NON (4 – 5 TUỔI)
+            </span>
+            <h1 class="text-3xl md:text-5xl font-extrabold text-orange-600 tracking-wide drop-shadow-sm leading-tight">
+                BÉ KHÉO TAY
+            </h1>
+            <p class="text-xl md:text-3xl font-extrabold text-teal-700 mt-1">
+                SÁNG TẠO TỪ NHỮNG NGUYÊN VẬT LIỆU
+            </p>
+        </div>
+
+        <!-- Khung slide chứa nút BẮT ĐẦU CHƠI luôn hiển thị trọn vẹn, sắc nét -->
+        <div class="shrink-0 bg-white p-2.5 rounded-full shadow-2xl border-[5px] border-amber-400 z-30">
+            <button onclick="startGame()" class="btn-3d btn-start-hero bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-2xl md:text-4xl px-12 py-3.5 md:px-14 md:py-4 rounded-full border-4 border-yellow-200 flex items-center gap-3 tracking-wider">
+                <span>▶️</span>
+                <span class="text-white">BẮT ĐẦU CHƠI</span>
+            </button>
+        </div>
+    </section>
+
+    <!-- ==================== KHU VỰC CHƠI CHÍNH (GAMEPLAY AREA) ==================== -->
+    <main id="screen-game" class="hidden w-full h-full pt-20 flex flex-col relative">
+        
+        <!-- Vùng chơi phía trên (Bàn làm việc + Bạn Thỏ hướng dẫn) -->
+        <div id="gameplay-body" class="flex-1 flex relative px-5 py-3 gap-4 overflow-hidden">
+            
+            <!-- Cột trái: Bạn Thỏ Dẫn Chương Trình & Bong Bóng Lời Thoại -->
+            <div id="bunny-sidebar" class="w-56 md:w-64 flex flex-col items-center justify-end pb-2 shrink-0 z-20 transition-all duration-300">
+                <!-- Bong bóng lời thoại -->
+                <div id="speech-bubble" class="bg-white rounded-3xl p-4 shadow-xl border-4 border-pink-300 relative mb-3 w-full text-center transition-all duration-300">
+                    <p id="bunny-text" class="text-base md:text-lg font-bold text-slate-800 leading-snug">
+                        Chào bé! Chúng mình cùng xếp hình từ que kem nhé!
+                    </p>
+                    <!-- Mũi tên bong bóng -->
+                    <div class="w-5 h-5 bg-white border-r-4 border-b-4 border-pink-300 transform rotate-45 absolute -bottom-3 left-1/2 -translate-x-1/2"></div>
+                </div>
+
+                <!-- Hình ảnh Bạn Thỏ -->
+                <div id="bunny-avatar" class="w-36 h-36 md:w-44 md:h-44 bunny-idle cursor-pointer" onclick="repeatInstruction()">
+                    <svg viewBox="0 0 200 200" class="w-full h-full drop-shadow-lg">
+                        <ellipse cx="72" cy="48" rx="16" ry="42" transform="rotate(-12 72 48)" fill="url(#furGrad)" stroke="#E5E7EB" stroke-width="2"/>
+                        <ellipse cx="72" cy="50" rx="8" ry="30" transform="rotate(-12 72 50)" fill="url(#earInner)"/>
+                        <ellipse cx="128" cy="48" rx="16" ry="42" transform="rotate(12 128 48)" fill="url(#furGrad)" stroke="#E5E7EB" stroke-width="2"/>
+                        <ellipse cx="128" cy="50" rx="8" ry="30" transform="rotate(12 128 50)" fill="url(#earInner)"/>
+                        <path d="M55,190 C55,145 145,145 145,190 Z" fill="url(#shirtGrad)"/>
+                        <circle cx="100" cy="172" r="6" fill="#FEF08A"/>
+                        <circle cx="100" cy="112" r="50" fill="url(#furGrad)" stroke="#E5E7EB" stroke-width="2"/>
+                        <ellipse cx="68" cy="122" rx="11" ry="7" fill="#F9A8D4" opacity="0.7"/>
+                        <ellipse cx="132" cy="122" rx="11" ry="7" fill="#F9A8D4" opacity="0.7"/>
+                        <circle cx="80" cy="105" r="8" fill="#1F2937"/>
+                        <circle cx="83" cy="102" r="3" fill="#FFFFFF"/>
+                        <circle cx="120" cy="105" r="8" fill="#1F2937"/>
+                        <circle cx="123" cy="102" r="3" fill="#FFFFFF"/>
+                        <ellipse cx="100" cy="118" rx="7" ry="5" fill="#EC4899"/>
+                        <path d="M90,126 Q100,136 110,126" fill="none" stroke="#374151" stroke-width="3.5" stroke-linecap="round"/>
+                    </svg>
+                </div>
+            </div>
+
+            <!-- Cột phải: Bàn Sáng Tạo / Bảng Khuôn Hình -->
+            <div id="workspace" class="flex-1 bg-white/90 rounded-3xl border-4 border-amber-300 shadow-inner relative overflow-hidden flex items-center justify-center">
+                <!-- Nội dung từng thử thách sẽ được render vào đây -->
+            </div>
+        </div>
+
+        <!-- Khay chứa nguyên vật liệu phía dưới màn hình -->
+        <div id="tray-container" class="h-32 md:h-36 bg-amber-100/95 border-t-4 border-amber-400 px-6 py-2 flex items-center justify-between gap-4 z-20 shadow-lg">
+            <!-- Bộ chọn màu sắc (chỉ hiện ở Thử thách 2) hoặc Gợi ý mẫu (Thử thách 3) -->
+            <div id="tray-controls" class="hidden flex-col gap-1.5 shrink-0"></div>
+            
+            <!-- Khu vực các nguyên vật liệu để kéo -->
+            <div id="material-tray" class="flex-1 h-full flex items-center justify-around gap-3 overflow-x-auto px-2">
+                <!-- Các nguyên vật liệu kéo thả -->
+            </div>
+        </div>
+    </main>
+
+    <!-- ==================== MÀN HÌNH CHÚC MỪNG CHIẾN THẮNG (VICTORY) ==================== -->
+    <section id="screen-victory" class="hidden w-full h-full flex flex-col items-center justify-center p-6 relative z-40 bg-gradient-to-b from-amber-100 via-yellow-50 to-emerald-100">
+        <!-- 3 Ngôi sao lấp lánh -->
+        <div class="flex items-center justify-center gap-6 mb-4">
+            <div class="text-7xl md:text-8xl animate-bounce" style="animation-delay: 0s;">⭐</div>
+            <div class="text-8xl md:text-9xl animate-bounce" style="animation-delay: 0.2s;">🌟</div>
+            <div class="text-7xl md:text-8xl animate-bounce" style="animation-delay: 0.4s;">⭐</div>
+        </div>
+
+        <!-- Bạn thỏ chúc mừng -->
+        <div class="w-40 h-40 bunny-happy mb-3">
+            <svg viewBox="0 0 200 200" class="w-full h-full drop-shadow-xl">
+                <ellipse cx="72" cy="48" rx="16" ry="42" transform="rotate(-12 72 48)" fill="url(#furGrad)" stroke="#E5E7EB" stroke-width="2"/>
+                <ellipse cx="72" cy="50" rx="8" ry="30" transform="rotate(-12 72 50)" fill="url(#earInner)"/>
+                <ellipse cx="128" cy="48" rx="16" ry="42" transform="rotate(12 128 48)" fill="url(#furGrad)" stroke="#E5E7EB" stroke-width="2"/>
+                <ellipse cx="128" cy="50" rx="8" ry="30" transform="rotate(12 128 50)" fill="url(#earInner)"/>
+                <path d="M55,190 C55,145 145,145 145,190 Z" fill="url(#shirtGrad)"/>
+                <circle cx="100" cy="112" r="50" fill="url(#furGrad)" stroke="#E5E7EB" stroke-width="2"/>
+                <ellipse cx="68" cy="122" rx="12" ry="8" fill="#F472B6" opacity="0.8"/>
+                <ellipse cx="132" cy="122" rx="12" ry="8" fill="#F472B6" opacity="0.8"/>
+                <!-- Mắt cười híp -->
+                <path d="M70,105 Q80,95 90,105" fill="none" stroke="#1F2937" stroke-width="4" stroke-linecap="round"/>
+                <path d="M110,105 Q120,95 130,105" fill="none" stroke="#1F2937" stroke-width="4" stroke-linecap="round"/>
+                <ellipse cx="100" cy="118" rx="7" ry="5" fill="#EC4899"/>
+                <path d="M88,125 Q100,142 112,125 Z" fill="#EF4444"/>
+            </svg>
+        </div>
+
+        <div class="bg-white/95 px-8 py-6 rounded-3xl shadow-2xl border-4 border-amber-400 text-center max-w-3xl mb-6">
+            <h2 class="text-3xl md:text-5xl font-extrabold text-orange-500 mb-3">
+                🎉 XUẤT SẮC QUÁ BÉ ƠI! 🎉
+            </h2>
+            <p class="text-xl md:text-3xl font-bold text-teal-800 leading-relaxed">
+                “Chúc mừng các bạn! Các bạn đã trở thành những nhà sáng tạo tí hon rồi!”
+            </p>
+        </div>
+
+        <button onclick="resetFullGame()" class="btn-3d bg-gradient-to-r from-amber-400 to-orange-500 text-white font-extrabold text-2xl md:text-3xl px-10 py-4 rounded-full border-4 border-white flex items-center gap-3">
+            🔄 CHƠI LẠI TỪ ĐẦU
+        </button>
+    </section>
+
+    <!-- Hộp thông báo phản hồi nổi giữa màn hình (Thay thế alert) -->
+    <div id="feedback-toast" class="hidden fixed top-24 left-1/2 -translate-x-1/2 z-50 px-8 py-3 rounded-full font-extrabold text-xl md:text-2xl shadow-2xl border-4 border-white transition-all duration-300 pointer-events-none">
+    </div>
+</div>
+
+<script>
+/**
+ * ============================================================================
+ * 1. HỆ THỐNG ÂM THANH TỔNG HỢP (WEB AUDIO API) & GIỌNG NÓI TIẾNG VIỆT (TTS)
+ * ============================================================================
+ */
+let audioCtx = null;
+let isMusicPlaying = false;
+let musicInterval = null;
+
+function initAudio() {
+    if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+    }
+}
+
+// Phát nốt nhạc đơn
+function playTone(freq, type = 'sine', duration = 0.2, volume = 0.15, delay = 0) {
+    if (!audioCtx) return;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+    
+    gain.gain.setValueAtTime(volume, audioCtx.currentTime + delay);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+    
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(audioCtx.currentTime + delay);
+    osc.stop(audioCtx.currentTime + delay + duration);
+}
+
+// Âm thanh khi nhặt nguyên vật liệu
+function soundPickup() {
+    initAudio();
+    playTone(523.25, 'sine', 0.1, 0.15); // Đô 5
+    playTone(659.25, 'sine', 0.1, 0.15, 0.05); // Mi 5
+}
+
+// Âm thanh đặt đúng / thành công
+function soundSuccess() {
+    initAudio();
+    const notes = [523.25, 659.25, 783.99, 1046.50]; // C5 - E5 - G5 - C6
+    notes.forEach((n, idx) => {
+        playTone(n, 'triangle', 0.25, 0.2, idx * 0.08);
+    });
+}
+
+// Âm thanh hoàn thành một hình hoặc cả thử thách (tiếng vỗ tay + kèn vui)
+function soundApplause() {
+    initAudio();
+    // Giai điệu chiến thắng
+    const fanfare = [523.25, 659.25, 783.99, 1046.50, 783.99, 1046.50];
+    fanfare.forEach((n, i) => {
+        playTone(n, 'triangle', 0.3, 0.22, i * 0.12);
+    });
+    // Hiệu ứng tiếng vỗ tay bằng White Noise ngắn ngắt quãng
+    for (let i = 0; i < 8; i++) {
+        const bufferSize = audioCtx.sampleRate * 0.06;
+        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let j = 0; j < bufferSize; j++) {
+            data[j] = Math.random() * 2 - 1;
+        }
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = buffer;
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = 1200;
+        const gain = audioCtx.createGain();
+        gain.gain.setValueAtTime(0.18, audioCtx.currentTime + i * 0.11);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + i * 0.11 + 0.06);
+        
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(audioCtx.destination);
+        noise.start(audioCtx.currentTime + i * 0.11);
+    }
+}
+
+// Âm thanh nhẹ nhàng khi đặt chưa đúng
+function soundTryAgain() {
+    initAudio();
+    playTone(349.23, 'sine', 0.18, 0.12, 0);    // Fa 4
+    playTone(293.66, 'sine', 0.25, 0.12, 0.12); // Rê 4
+}
+
+// Nhạc nền thiếu nhi vui nhộn nhẹ nhàng
+function startBackgroundMusic() {
+    initAudio();
+    if (musicInterval) clearInterval(musicInterval);
+    isMusicPlaying = true;
+    document.getElementById('btn-music').textContent = '🔊';
+    
+    // Giai điệu vui tươi (Kìa con bướm vàng / Twinkle)
+    const melody = [
+        261.63, 293.66, 329.63, 261.63,
+        261.63, 293.66, 329.63, 261.63,
+        329.63, 349.23, 392.00, 0,
+        329.63, 349.23, 392.00, 0
+    ];
+    let step = 0;
+    musicInterval = setInterval(() => {
+        if (!isMusicPlaying) return;
+        const note = melody[step % melody.length];
+        if (note > 0) {
+            playTone(note, 'sine', 0.35, 0.045);
+        }
+        step++;
+    }, 550);
+}
+
+function toggleMusic() {
+    isMusicPlaying = !isMusicPlaying;
+    document.getElementById('btn-music').textContent = isMusicPlaying ? '🔊' : '🔇';
+    if (isMusicPlaying && !musicInterval) startBackgroundMusic();
+}
+
+// Giọng đọc tiếng Việt tự động hỗ trợ trẻ chưa biết chữ
+let cachedVietnameseVoice = null;
+
+function loadVietnameseVoice() {
+    if (!('speechSynthesis' in window)) return;
+    const voices = window.speechSynthesis.getVoices();
+    if (!voices.length) return;
+    // Ưu tiên giọng Việt Nam (vi-VN) tự nhiên nhất có sẵn trên hệ thống/trình duyệt
+    cachedVietnameseVoice =
+        voices.find(v => (v.lang === 'vi-VN' || v.lang === 'vi_VN') && (v.name.includes('Google') || v.name.includes('HoaiMy') || v.name.includes('NamMinh') || v.name.includes('Microsoft'))) ||
+        voices.find(v => v.lang.toLowerCase().startsWith('vi')) ||
+        voices.find(v => v.name.toLowerCase().includes('vietnam') || v.name.toLowerCase().includes('tiếng việt')) ||
+        null;
+}
+
+if ('speechSynthesis' in window) {
+    loadVietnameseVoice();
+    window.speechSynthesis.onvoiceschanged = loadVietnameseVoice;
+}
+
+function speakVietnamese(text) {
+    if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        if (!cachedVietnameseVoice) loadVietnameseVoice();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'vi-VN';
+        if (cachedVietnameseVoice) {
+            utterance.voice = cachedVietnameseVoice;
+        }
+        utterance.rate = 0.92; // Đọc chậm rãi, rõ ràng từng từ tiếng Việt cho trẻ 4-5 tuổi
+        utterance.pitch = 1.15; // Giọng ấm áp, vui tươi như bạn thỏ
+        window.speechSynthesis.speak(utterance);
+    }
+}
+
+/**
+ * ============================================================================
+ * 2. QUẢN LÝ TRẠNG THÁI TRÒ CHƠI & GIAO DIỆN BẠN THỎ
+ * ============================================================================
+ */
+let currentLevel = 1;
+let starsEarned = [false, false, false];
+let currentInstruction = "";
+
+function setBunnyMessage(text, isHappy = false, speak = true) {
+    currentInstruction = text;
+    document.getElementById('bunny-text').textContent = text;
+    const avatar = document.getElementById('bunny-avatar');
+    if (isHappy) {
+        avatar.classList.remove('bunny-happy');
+        void avatar.offsetWidth; // trigger reflow
+        avatar.classList.add('bunny-happy');
+    }
+    if (speak) speakVietnamese(text);
+}
+
+function repeatInstruction() {
+    setBunnyMessage(currentInstruction, true, true);
+}
+
+let toastTimer = null;
+function showFeedbackToast(message, type = 'success') {
+    const toast = document.getElementById('feedback-toast');
+    toast.textContent = message;
+    toast.className = 'fixed top-24 left-1/2 -translate-x-1/2 z-50 px-8 py-3 rounded-full font-extrabold text-xl md:text-2xl shadow-2xl border-4 border-white transition-all duration-300 pointer-events-none ';
+    
+    if (type === 'success') {
+        toast.classList.add('bg-gradient-to-r', 'from-amber-400', 'to-orange-500', 'text-white', 'scale-105');
+    } else {
+        toast.classList.add('bg-sky-500', 'text-white');
+    }
+    
+    toast.classList.remove('hidden');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+    }, 2200);
+}
+
+function updateStarsUI() {
+    for (let i = 1; i <= 3; i++) {
+        const starEl = document.getElementById(`star-${i}`);
+        if (starsEarned[i - 1]) {
+            starEl.classList.remove('opacity-30', 'grayscale');
+            starEl.classList.add('scale-125');
+        } else {
+            starEl.classList.add('opacity-30', 'grayscale');
+            starEl.classList.remove('scale-125');
+        }
+    }
+}
+
+function launchConfetti() {
+    const container = document.getElementById('game-container');
+    const colors = ['#FF5252', '#FFD740', '#69F0AE', '#40C4FF', '#E040FB'];
+    for (let i = 0; i < 45; i++) {
+        const conf = document.createElement('div');
+        conf.className = 'confetti';
+        conf.style.left = Math.random() * 100 + '%';
+        conf.style.top = '-20px';
+        conf.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+        conf.style.animationDuration = (Math.random() * 2 + 1.5) + 's';
+        container.appendChild(conf);
+        setTimeout(() => conf.remove(), 3600);
+    }
+}
+
+/**
+ * ============================================================================
+ * 3. ĐỒ HỌA SVG 3D CHÂN THỰC CHO CÁC NGUYÊN VẬT LIỆU
+ * ============================================================================
+ */
+const STICK_COLORS = [
+    { name: 'Đỏ', fill: '#EF4444', edge: '#B91C1C', highlight: '#FCA5A5' },
+    { name: 'Vàng', fill: '#FACC15', edge: '#CA8A04', highlight: '#FEF08A' },
+    { name: 'Xanh lá', fill: '#22C55E', edge: '#15803D', highlight: '#86EFAC' },
+    { name: 'Xanh dương', fill: '#3B82F6', edge: '#1D4ED8', highlight: '#93C5FD' },
+    { name: 'Tím', fill: '#A855F7', edge: '#7E22CE', highlight: '#D8B4FE' },
+    { name: 'Cam', fill: '#F97316', edge: '#C2410C', highlight: '#FDBA74' }
+];
+
+const SEED_COLORS = [
+    { id: 'red', name: 'Đỏ', main: '#EF4444', dark: '#991B1B', light: '#FCA5A5' },
+    { id: 'yellow', name: 'Vàng', main: '#FACC15', dark: '#A16207', light: '#FEF9C3' },
+    { id: 'green', name: 'Xanh lá', main: '#22C55E', dark: '#166534', light: '#BBF7D0' },
+    { id: 'blue', name: 'Xanh biển', main: '#3B82F6', dark: '#1E40AF', light: '#DBEAFE' },
+    { id: 'purple', name: 'Tím', main: '#A855F7', dark: '#6B21A8', light: '#F3E8FF' }
+];
+
+// Tạo SVG Que kem 3D bo tròn hai đầu có vân gỗ nhẹ
+function createStickSVG(colorObj, width = 110, height = 22) {
+    return `
+    <svg width="${width}" height="${height}" viewBox="0 0 110 22" style="overflow:visible">
+        <rect x="1" y="3" width="108" height="18" rx="9" fill="${colorObj.edge}" />
+        <rect x="1" y="1" width="108" height="18" rx="9" fill="${colorObj.fill}" />
+        <rect x="8" y="4" width="94" height="4" rx="2" fill="${colorObj.highlight}" opacity="0.6" />
+        <line x1="20" y1="12" x2="90" y2="12" stroke="${colorObj.edge}" stroke-width="1" opacity="0.25" />
+    </svg>`;
+}
+
+// Tạo SVG Hột hạt bóng bẩy 3D
+function createSeedSVG(colorObj, size = 34) {
+    return `
+    <svg width="${size}" height="${size}" viewBox="0 0 40 40" style="overflow:visible">
+        <ellipse cx="20" cy="23" rx="16" ry="13" fill="${colorObj.dark}" />
+        <ellipse cx="20" cy="20" rx="16" ry="13" fill="${colorObj.main}" />
+        <ellipse cx="15" cy="15" rx="6" ry="3.5" transform="rotate(-20 15 15)" fill="${colorObj.light}" opacity="0.85" />
+    </svg>`;
+}
+
+// Tạo SVG Viên sỏi tự nhiên 3D
+function createPebbleSVG(variant = 0, size = 48) {
+    const palettes = [
+        { base: '#9CA3AF', shadow: '#4B5563', light: '#E5E7EB' },
+        { base: '#D6D3D1', shadow: '#78716C', light: '#F5F5F4' },
+        { base: '#FDE68A', shadow: '#B45309', light: '#FEF3C7' }
+    ];
+    const p = palettes[variant % palettes.length];
+    return `
+    <svg width="${size}" height="${size * 0.8}" viewBox="0 0 60 48" style="overflow:visible">
+        <path d="M10,36 C3,26 12,10 30,8 C48,6 57,20 52,34 C47,45 17,46 10,36 Z" fill="${p.shadow}" transform="translate(0, 3)"/>
+        <path d="M10,36 C3,26 12,10 30,8 C48,6 57,20 52,34 C47,45 17,46 10,36 Z" fill="${p.base}" />
+        <ellipse cx="24" cy="16" rx="10" ry="4" transform="rotate(-10 24 16)" fill="${p.light}" opacity="0.7"/>
+        <circle cx="38" cy="28" r="1.5" fill="${p.shadow}" opacity="0.5"/>
+        <circle cx="20" cy="30" r="1.2" fill="${p.shadow}" opacity="0.5"/>
+    </svg>`;
+}
+
+// Tạo SVG Lá cây xanh tươi có gân lá
+function createLeafSVG(variant = 0, size = 54) {
+    const greens = [
+        { main: '#22C55E', dark: '#15803D', vein: '#BBF7D0' },
+        { main: '#84CC16', dark: '#4D7C0F', vein: '#ECFCCB' },
+        { main: '#F59E0B', dark: '#B45309', vein: '#FEF3C7' } // Lá vàng mùa thu
+    ];
+    const g = greens[variant % greens.length];
+    return `
+    <svg width="${size}" height="${size}" viewBox="0 0 60 60" style="overflow:visible">
+        <path d="M8,50 C10,20 30,8 52,8 C52,30 40,50 10,52 Z" fill="${g.dark}" transform="translate(0, 2)"/>
+        <path d="M8,50 C10,20 30,8 52,8 C52,30 40,50 10,52 Z" fill="${g.main}" />
+        <!-- Cuống lá và gân lá -->
+        <path d="M5,55 Q28,32 48,12" fill="none" stroke="${g.vein}" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M22,38 L18,26 M30,30 L26,18 M25,35 L37,39 M34,26 L44,29" stroke="${g.vein}" stroke-width="1.8" stroke-linecap="round"/>
+    </svg>`;
+}
+
+/**
+ * ============================================================================
+ * 4. ĐIỀU HƯỚNG CÁC MÀN HÌNH & KHỞI TẠO THỬ THÁCH
+ * ============================================================================
+ */
+function startGame() {
+    initAudio();
+    startBackgroundMusic();
+    document.getElementById('screen-start').classList.add('hidden');
+    document.getElementById('screen-victory').classList.add('hidden');
+    document.getElementById('top-bar').classList.remove('hidden');
+    document.getElementById('screen-game').classList.remove('hidden');
+    
+    starsEarned = [false, false, false];
+    updateStarsUI();
+    loadLevel(1);
+}
+
+function resetFullGame() {
+    startGame();
+}
+
+function restartCurrentLevel() {
+    soundPickup();
+    loadLevel(currentLevel);
+}
+
+function loadLevel(level) {
+    currentLevel = level;
+    const workspace = document.getElementById('workspace');
+    const tray = document.getElementById('material-tray');
+    const trayControls = document.getElementById('tray-controls');
+    const btnFinish = document.getElementById('btn-finish-level');
+    const bunnySidebar = document.getElementById('bunny-sidebar');
+    
+    workspace.innerHTML = '';
+    tray.innerHTML = '';
+    trayControls.innerHTML = '';
+    trayControls.classList.add('hidden');
+
+    // Thu gọn cột bạn thỏ ở Thử thách 1 (Nhà sáng tạo tí hon) để khung sáng tạo sản phẩm rộng tối đa
+    if (level === 1) {
+        bunnySidebar.className = 'w-40 md:w-44 flex flex-col items-center justify-end pb-1 shrink-0 z-20 transition-all duration-300';
+    } else {
+        bunnySidebar.className = 'w-56 md:w-64 flex flex-col items-center justify-end pb-2 shrink-0 z-20 transition-all duration-300';
+    }
+
+    if (level === 1) {
+        document.getElementById('level-badge').textContent = 'THỬ THÁCH 1/3';
+        document.getElementById('level-title').textContent = 'NHÀ SÁNG TẠO TÍ HON';
+        btnFinish.textContent = '➡️ TIẾP TỤC';
+        setBunnyMessage('Chào bé! Bé hãy tự do kéo que kem, sỏi, hột hạt và lá cây vào khung lớn để sáng tạo sản phẩm nhé!');
+        setupLevel3();
+    } else if (level === 2) {
+        document.getElementById('level-badge').textContent = 'THỬ THÁCH 2/3';
+        document.getElementById('level-title').textContent = 'BÉ XẾP HÌNH BẰNG QUE KEM';
+        btnFinish.textContent = '➡️ TIẾP TỤC';
+        setBunnyMessage('Bé hãy kéo các que kem nhiều màu bên dưới đặt vào đúng khung hình tam giác, hình vuông và hình chữ nhật nhé!');
+        setupLevel1();
+    } else if (level === 3) {
+        document.getElementById('level-badge').textContent = 'THỬ THÁCH 3/3';
+        document.getElementById('level-title').textContent = 'BÉ TẠO HÌNH TỪ HỘT HẠT';
+        btnFinish.textContent = '✅ HOÀN THÀNH';
+        setBunnyMessage('Bé hãy chọn màu hột hạt mình thích rồi xếp kín đường viền hình tròn, hình vuông, hình tam giác nhé!');
+        setupLevel2();
+    }
+}
+
+function completeCurrentLevel() {
+    starsEarned[currentLevel - 1] = true;
+    updateStarsUI();
+    soundApplause();
+    launchConfetti();
+
+    if (currentLevel < 3) {
+        showFeedbackToast('⭐ Tuyệt vời! Bé nhận được 1 Ngôi Sao!', 'success');
+        setTimeout(() => {
+            loadLevel(currentLevel + 1);
+        }, 1600);
+    } else {
+        // Hoàn thành cả 3 thử thách
+        document.getElementById('screen-game').classList.add('hidden');
+        document.getElementById('top-bar').classList.add('hidden');
+        document.getElementById('screen-victory').classList.remove('hidden');
+        speakVietnamese('Chúc mừng các bạn! Các bạn đã trở thành những nhà sáng tạo tí hon rồi!');
+    }
+}
+
+/**
+ * ============================================================================
+ * 5. THỬ THÁCH 1: BÉ XẾP HÌNH BẰNG QUE KEM (TAM GIÁC, VUÔNG, CHỮ NHẬT)
+ * ============================================================================
+ */
+let level1Shapes = {};
+
+function setupLevel1() {
+    const workspace = document.getElementById('workspace');
+    const tray = document.getElementById('material-tray');
+
+    // Khung SVG chứa 3 hình mẫu: Tam giác (3 cạnh), Vuông (4 cạnh), Chữ nhật (6 que: 2 dài 2 que + 2 ngắn 1 que)
+    workspace.innerHTML = `
+        <svg id="svg-level-1" viewBox="0 0 900 420" class="w-full h-full max-w-5xl">
+            <!-- HÌNH TAM GIÁC -->
+            <g id="shape-triangle" class="transition-all duration-500">
+                <text x="165" y="65" text-anchor="middle" font-size="24" font-weight="800" fill="#0F766E">HÌNH TAM GIÁC</text>
+                <!-- 3 khe đặt que kem -->
+                <g class="stick-slot" data-shape="triangle" data-angle="0" data-x="165" data-y="290" transform="translate(165, 290) rotate(0)">
+                    <rect x="-55" y="-11" width="110" height="22" rx="11" fill="#F1F5F9" stroke="#94A3B8" stroke-width="3" class="slot-dashed"/>
+                </g>
+                <g class="stick-slot" data-shape="triangle" data-angle="-60" data-x="137" data-y="242" transform="translate(137, 242) rotate(-60)">
+                    <rect x="-55" y="-11" width="110" height="22" rx="11" fill="#F1F5F9" stroke="#94A3B8" stroke-width="3" class="slot-dashed"/>
+                </g>
+                <g class="stick-slot" data-shape="triangle" data-angle="60" data-x="193" data-y="242" transform="translate(193, 242) rotate(60)">
+                    <rect x="-55" y="-11" width="110" height="22" rx="11" fill="#F1F5F9" stroke="#94A3B8" stroke-width="3" class="slot-dashed"/>
+                </g>
+            </g>
+
+            <!-- HÌNH VUÔNG -->
+            <g id="shape-square" class="transition-all duration-500">
+                <text x="430" y="65" text-anchor="middle" font-size="24" font-weight="800" fill="#B45309">HÌNH VUÔNG</text>
+                <!-- Trên -->
+                <g class="stick-slot" data-shape="square" data-angle="0" data-x="430" data-y="180" transform="translate(430, 180) rotate(0)">
+                    <rect x="-55" y="-11" width="110" height="22" rx="11" fill="#F1F5F9" stroke="#94A3B8" stroke-width="3" class="slot-dashed"/>
+                </g>
+                <!-- Dưới -->
+                <g class="stick-slot" data-shape="square" data-angle="0" data-x="430" data-y="290" transform="translate(430, 290) rotate(0)">
+                    <rect x="-55" y="-11" width="110" height="22" rx="11" fill="#F1F5F9" stroke="#94A3B8" stroke-width="3" class="slot-dashed"/>
+                </g>
+                <!-- Trái -->
+                <g class="stick-slot" data-shape="square" data-angle="90" data-x="375" data-y="235" transform="translate(375, 235) rotate(90)">
+                    <rect x="-55" y="-11" width="110" height="22" rx="11" fill="#F1F5F9" stroke="#94A3B8" stroke-width="3" class="slot-dashed"/>
+                </g>
+                <!-- Phải -->
+                <g class="stick-slot" data-shape="square" data-angle="90" data-x="485" data-y="235" transform="translate(485, 235) rotate(90)">
+                    <rect x="-55" y="-11" width="110" height="22" rx="11" fill="#F1F5F9" stroke="#94A3B8" stroke-width="3" class="slot-dashed"/>
+                </g>
+            </g>
+
+            <!-- HÌNH CHỮ NHẬT (2 cạnh dài ghép từ 2 que, 2 cạnh ngắn 1 que) -->
+            <g id="shape-rect" class="transition-all duration-500">
+                <text x="720" y="65" text-anchor="middle" font-size="24" font-weight="800" fill="#7E22CE">HÌNH CHỮ NHẬT</text>
+                <!-- Cạnh trên (2 que) -->
+                <g class="stick-slot" data-shape="rect" data-angle="0" data-x="665" data-y="180" transform="translate(665, 180) rotate(0)">
+                    <rect x="-55" y="-11" width="110" height="22" rx="11" fill="#F1F5F9" stroke="#94A3B8" stroke-width="3" class="slot-dashed"/>
+                </g>
+                <g class="stick-slot" data-shape="rect" data-angle="0" data-x="775" data-y="180" transform="translate(775, 180) rotate(0)">
+                    <rect x="-55" y="-11" width="110" height="22" rx="11" fill="#F1F5F9" stroke="#94A3B8" stroke-width="3" class="slot-dashed"/>
+                </g>
+                <!-- Cạnh dưới (2 que) -->
+                <g class="stick-slot" data-shape="rect" data-angle="0" data-x="665" data-y="290" transform="translate(665, 290) rotate(0)">
+                    <rect x="-55" y="-11" width="110" height="22" rx="11" fill="#F1F5F9" stroke="#94A3B8" stroke-width="3" class="slot-dashed"/>
+                </g>
+                <g class="stick-slot" data-shape="rect" data-angle="0" data-x="775" data-y="290" transform="translate(775, 290) rotate(0)">
+                    <rect x="-55" y="-11" width="110" height="22" rx="11" fill="#F1F5F9" stroke="#94A3B8" stroke-width="3" class="slot-dashed"/>
+                </g>
+                <!-- Cạnh trái & phải -->
+                <g class="stick-slot" data-shape="rect" data-angle="90" data-x="610" data-y="235" transform="translate(610, 235) rotate(90)">
+                    <rect x="-55" y="-11" width="110" height="22" rx="11" fill="#F1F5F9" stroke="#94A3B8" stroke-width="3" class="slot-dashed"/>
+                </g>
+                <g class="stick-slot" data-shape="rect" data-angle="90" data-x="830" data-y="235" transform="translate(830, 235) rotate(90)">
+                    <rect x="-55" y="-11" width="110" height="22" rx="11" fill="#F1F5F9" stroke="#94A3B8" stroke-width="3" class="slot-dashed"/>
+                </g>
+            </g>
+        </svg>
+    `;
+
+    level1Shapes = {
+        triangle: { total: 3, filled: 0, done: false, label: 'hình tam giác' },
+        square: { total: 4, filled: 0, done: false, label: 'hình vuông' },
+        rect: { total: 6, filled: 0, done: false, label: 'hình chữ nhật' }
+    };
+
+    // Tạo khay chứa các que kem nhiều màu sắc
+    STICK_COLORS.forEach((color, idx) => {
+        const item = document.createElement('div');
+        item.className = 'cursor-grab active:cursor-grabbing p-3 bg-white/80 rounded-2xl shadow-md border-2 border-amber-200 hover:scale-105 transition-transform flex flex-col items-center';
+        item.innerHTML = createStickSVG(color, 110, 22) + `<span class="text-xs font-bold text-slate-600 mt-1">Que ${color.name}</span>`;
+        
+        attachDragHandler(item, {
+            renderGhost: () => createStickSVG(color, 115, 24),
+            onDrop: (clientX, clientY) => handleLevel1Drop(clientX, clientY, color)
+        });
+        tray.appendChild(item);
+    });
+}
+
+function handleLevel1Drop(clientX, clientY, colorObj) {
+    const slots = document.querySelectorAll('.stick-slot:not([data-filled="true"])');
+    let matchedSlot = null;
+    let minDist = 65; // Bán kính hút nam châm thân thiện cho trẻ 4-5 tuổi
+
+    slots.forEach(slot => {
+        const rect = slot.getBoundingClientRect();
+        const centerX = rect.left + rect.width / 2;
+        const centerY = rect.top + rect.height / 2;
+        const dist = Math.hypot(clientX - centerX, clientY - centerY);
+        if (dist < minDist) {
+            minDist = dist;
+            matchedSlot = slot;
+        }
+    });
+
+    if (matchedSlot) {
+        matchedSlot.setAttribute('data-filled', 'true');
+        matchedSlot.innerHTML = `
+            <g transform="translate(-55, -11)">
+                ${createStickSVG(colorObj, 110, 22)}
+            </g>
+        `;
+        soundApplause();
+        showFeedbackToast('👏 Giỏi quá! 👏', 'success');
+
+        const shapeKey = matchedSlot.getAttribute('data-shape');
+        level1Shapes[shapeKey].filled++;
+
+        // Kiểm tra hoàn thành từng hình
+        if (level1Shapes[shapeKey].filled === level1Shapes[shapeKey].total && !level1Shapes[shapeKey].done) {
+            level1Shapes[shapeKey].done = true;
+            document.getElementById(`shape-${shapeKey}`).classList.add('completed-glow');
+            soundApplause();
+            showFeedbackToast('🌟 Wow! Giỏi quá bé ơi! 🌟', 'success');
+            setBunnyMessage(`Giỏi quá! Bé đã xếp xong ${level1Shapes[shapeKey].label} rồi!`, true);
+        } else {
+            speakVietnamese('Giỏi quá!');
+        }
+
+        // Kiểm tra hoàn thành cả 3 hình
+        if (level1Shapes.triangle.done && level1Shapes.square.done && level1Shapes.rect.done) {
+            setTimeout(() => {
+                setBunnyMessage('Tuyệt vời! Bé đã hoàn thành tất cả các hình bằng que kem. Bấm Tiếp Tục nhé!', true);
+            }, 2200);
+        }
+    } else {
+        // Nếu thả trong vùng bàn chơi nhưng lệch khỏi khuôn
+        const wsRect = document.getElementById('workspace').getBoundingClientRect();
+        if (clientX > wsRect.left && clientX < wsRect.right && clientY > wsRect.top && clientY < wsRect.bottom) {
+            soundTryAgain();
+            showFeedbackToast('🤗 Con thử lại nhé!', 'info');
+            setBunnyMessage('Con thử đặt que kem vào đúng đường nét đứt nhé!');
+        }
+    }
+}
+
+/**
+ * ============================================================================
+ * 6. THỬ THÁCH 2: BÉ TẠO HÌNH TỪ HỘT HẠT (CHỌN MÀU & XẾP ĐƯỜNG VIỀN)
+ * ============================================================================
+ */
+let selectedSeedColor = SEED_COLORS[0];
+let level2Shapes = {};
+
+function setupLevel2() {
+    const workspace = document.getElementById('workspace');
+    const tray = document.getElementById('material-tray');
+    const trayControls = document.getElementById('tray-controls');
+
+    // Tạo các điểm đặt hột hạt trên đường viền hình Tròn, hình Vuông, hình Tam Giác
+    const circleDots = [];
+    const numCircle = 10;
+    for (let i = 0; i < numCircle; i++) {
+        const angle = (i / numCircle) * Math.PI * 2;
+        circleDots.push({ x: 165 + Math.cos(angle) * 75, y: 230 + Math.sin(angle) * 75 });
+    }
+
+    const squareDots = [
+        // Trên
+        {x: 370, y: 160}, {x: 410, y: 160}, {x: 450, y: 160}, {x: 490, y: 160},
+        // Phải
+        {x: 490, y: 200}, {x: 490, y: 240}, {x: 490, y: 280},
+        // Dưới
+        {x: 450, y: 280}, {x: 410, y: 280}, {x: 370, y: 280},
+        // Trái
+        {x: 370, y: 240}, {x: 370, y: 200}
+    ];
+
+    const triangleDots = [
+        // Đỉnh trên
+        {x: 720, y: 145},
+        // Cạnh trái
+        {x: 695, y: 190}, {x: 670, y: 235}, {x: 645, y: 280},
+        // Cạnh đáy
+        {x: 695, y: 280}, {x: 745, y: 280}, {x: 795, y: 280},
+        // Cạnh phải
+        {x: 770, y: 235}, {x: 745, y: 190}
+    ];
+
+    const renderDotsSVG = (dots, shapeName) => dots.map(d => `
+        <g class="seed-slot" data-shape="${shapeName}" transform="translate(${d.x}, ${d.y})">
+            <circle cx="0" cy="0" r="15" fill="#F8FAFC" stroke="#94A3B8" stroke-width="2.5" stroke-dasharray="4,4"/>
+        </g>
+    `).join('');
+
+    workspace.innerHTML = `
+        <svg viewBox="0 0 900 420" class="w-full h-full max-w-5xl">
+            <!-- HÌNH TRÒN -->
+            <g id="seed-shape-circle" class="transition-all duration-500">
+                <text x="165" y="65" text-anchor="middle" font-size="24" font-weight="800" fill="#DB2777">HÌNH TRÒN</text>
+                <circle cx="165" cy="230" r="75" fill="none" stroke="#FBCFE8" stroke-width="18"/>
+                ${renderDotsSVG(circleDots, 'circle')}
+            </g>
+
+            <!-- HÌNH VUÔNG -->
+            <g id="seed-shape-square" class="transition-all duration-500">
+                <text x="430" y="65" text-anchor="middle" font-size="24" font-weight="800" fill="#0284C7">HÌNH VUÔNG</text>
+                <rect x="370" y="160" width="120" height="120" rx="8" fill="none" stroke="#BAE6FD" stroke-width="18"/>
+                ${renderDotsSVG(squareDots, 'square')}
+            </g>
+
+            <!-- HÌNH TAM GIÁC -->
+            <g id="seed-shape-triangle" class="transition-all duration-500">
+                <text x="720" y="65" text-anchor="middle" font-size="24" font-weight="800" fill="#16A34A">HÌNH TAM GIÁC</text>
+                <polygon points="720,145 645,280 795,280" fill="none" stroke="#BBF7D0" stroke-width="18" stroke-linejoin="round"/>
+                ${renderDotsSVG(triangleDots, 'triangle')}
+            </g>
+        </svg>
+    `;
+
+    level2Shapes = {
+        circle: { total: circleDots.length, filled: 0, done: false },
+        square: { total: squareDots.length, filled: 0, done: false },
+        triangle: { total: triangleDots.length, filled: 0, done: false }
+    };
+
+    // Hiển thị bảng chọn màu sắc hột hạt theo sở thích
+    trayControls.classList.remove('hidden');
+    trayControls.classList.add('flex');
+    trayControls.innerHTML = `<span class="text-sm font-extrabold text-amber-900">🎨 Chọn màu hạt:</span>`;
+    const colorRow = document.createElement('div');
+    colorRow.className = 'flex gap-2';
+
+    SEED_COLORS.forEach((c, i) => {
+        const btn = document.createElement('button');
+        btn.className = `w-10 h-10 rounded-full border-4 transition-transform ${i === 0 ? 'scale-115 border-slate-800 shadow-lg' : 'border-white'}`;
+        btn.style.backgroundColor = c.main;
+        btn.onclick = () => {
+            selectedSeedColor = c;
+            soundPickup();
+            Array.from(colorRow.children).forEach(b => b.className = 'w-10 h-10 rounded-full border-4 border-white transition-transform');
+            btn.className = 'w-10 h-10 rounded-full border-4 border-slate-800 scale-115 shadow-lg transition-transform';
+            renderSeedTray();
+        };
+        colorRow.appendChild(btn);
+    });
+    trayControls.appendChild(colorRow);
+
+    renderSeedTray();
+}
+
+function renderSeedTray() {
+    const tray = document.getElementById('material-tray');
+    tray.innerHTML = '';
+    // Tạo 6 giỏ hột hạt theo màu bé đã chọn để kéo thả thoải mái
+    for (let i = 0; i < 6; i++) {
+        const seedItem = document.createElement('div');
+        seedItem.className = 'cursor-grab active:cursor-grabbing p-3 bg-white rounded-full shadow-md border-2 border-amber-300 hover:scale-110 transition-transform flex items-center justify-center';
+        seedItem.innerHTML = createSeedSVG(selectedSeedColor, 42);
+
+        attachDragHandler(seedItem, {
+            renderGhost: () => createSeedSVG(selectedSeedColor, 44),
+            onDrop: (clientX, clientY) => handleLevel2Drop(clientX, clientY, selectedSeedColor)
+        });
+        tray.appendChild(seedItem);
+    }
+}
+
+function handleLevel2Drop(clientX, clientY, colorObj) {
+    const slots = document.querySelectorAll('.seed-slot:not([data-filled="true"])');
+    let matchedSlot = null;
+    let minDist = 55;
+
+    slots.forEach(slot => {
+        const rect = slot.getBoundingClientRect();
+        const centerX = rect.left + rect.width / 2;
+        const centerY = rect.top + rect.height / 2;
+        const dist = Math.hypot(clientX - centerX, clientY - centerY);
+        if (dist < minDist) {
+            minDist = dist;
+            matchedSlot = slot;
+        }
+    });
+
+    if (matchedSlot) {
+        matchedSlot.setAttribute('data-filled', 'true');
+        matchedSlot.innerHTML = `<g transform="translate(-17, -17)">${createSeedSVG(colorObj, 34)}</g>`;
+        soundApplause();
+        showFeedbackToast('👏 Giỏi quá! 👏', 'success');
+
+        const shapeKey = matchedSlot.getAttribute('data-shape');
+        level2Shapes[shapeKey].filled++;
+
+        if (level2Shapes[shapeKey].filled === level2Shapes[shapeKey].total && !level2Shapes[shapeKey].done) {
+            level2Shapes[shapeKey].done = true;
+            document.getElementById(`seed-shape-${shapeKey}`).classList.add('completed-glow');
+            soundApplause();
+            showFeedbackToast('✨ Giỏi quá! Bé tạo được một hình thật đẹp! ✨', 'success');
+            setBunnyMessage('Giỏi quá! Bé đã tạo được một hình thật đẹp! Khéo tay quá đi!', true);
+        } else {
+            speakVietnamese('Giỏi quá!');
+        }
+
+        if (level2Shapes.circle.done && level2Shapes.square.done && level2Shapes.triangle.done) {
+            setTimeout(() => {
+                setBunnyMessage('Tuyệt vời! Bé đã xếp kín cả 3 hình từ hột hạt rồi. Bấm Hoàn Thành nhé!', true);
+            }, 2200);
+        }
+    } else {
+        const wsRect = document.getElementById('workspace').getBoundingClientRect();
+        if (clientX > wsRect.left && clientX < wsRect.right && clientY > wsRect.top && clientY < wsRect.bottom) {
+            soundTryAgain();
+            showFeedbackToast('🤗 Con thử lại nhé!', 'info');
+            setBunnyMessage('Con hãy đặt hột hạt vào đúng vòng tròn chấm bi trên viền hình nhé!');
+        }
+    }
+}
+
+/**
+ * ============================================================================
+ * 7. THỬ THÁCH 3: NHÀ SÁNG TẠO TÍ HON (SÁNG TẠO TỰ DO + HÌNH GỢI Ý)
+ * ============================================================================
+ */
+let currentHint = 'house';
+
+function setupLevel3() {
+    const workspace = document.getElementById('workspace');
+    const tray = document.getElementById('material-tray');
+    const trayControls = document.getElementById('tray-controls');
+
+    // Khu vực sáng tạo rộng tối đa + Khung hình gợi ý nhỏ gọn góc trên bên phải
+    workspace.innerHTML = `
+        <div id="creative-canvas" class="w-full h-full relative bg-gradient-to-b from-sky-50 via-white to-emerald-50/80 border-2 border-dashed border-teal-300 rounded-2xl">
+            <!-- Bảng hình gợi ý mẫu gọn gàng ở góc phải để không chiếm diện tích sáng tạo -->
+            <div class="absolute top-2.5 right-2.5 bg-white/95 p-2.5 rounded-2xl border-2 border-teal-300 shadow-md flex flex-col items-center z-10 w-40">
+                <span class="text-xs font-extrabold text-teal-800 mb-1">💡 GỢI Ý MẪU</span>
+                <div id="hint-preview" class="w-28 h-20 flex items-center justify-center bg-amber-50 rounded-xl border border-amber-200"></div>
+                <div class="flex gap-1 mt-1.5">
+                    <button onclick="setCreativeHint('house')" class="px-2 py-1 text-xs font-extrabold rounded-lg bg-orange-100 text-orange-800 hover:bg-orange-200">🏠 Nhà</button>
+                    <button onclick="setCreativeHint('flower')" class="px-2 py-1 text-xs font-extrabold rounded-lg bg-pink-100 text-pink-800 hover:bg-pink-200">🌸 Hoa</button>
+                    <button onclick="setCreativeHint('fish')" class="px-2 py-1 text-xs font-extrabold rounded-lg bg-sky-100 text-sky-800 hover:bg-sky-200">🐟 Cá</button>
+                </div>
+            </div>
+
+            <!-- Hướng dẫn nhỏ góc trái -->
+            <div class="absolute bottom-2.5 left-3 bg-white/90 px-3.5 py-1.5 rounded-xl text-xs md:text-sm font-bold text-slate-700 shadow-sm pointer-events-none">
+                ✨ Kéo nguyên vật liệu vào khung lớn • Chạm vào vật đã đặt để xoay góc • Kéo ra ngoài để bỏ
+            </div>
+        </div>
+    `;
+
+    setCreativeHint('house');
+
+    // Khay chứa đa dạng 4 loại nguyên vật liệu: Que kem (ngắn gọn dễ ghép), Sỏi, Hột hạt, Lá cây
+    const materials = [
+        { label: 'Que kem đỏ', html: createStickSVG(STICK_COLORS[0], 62, 15), w: 62, h: 15 },
+        { label: 'Que kem vàng', html: createStickSVG(STICK_COLORS[1], 62, 15), w: 62, h: 15 },
+        { label: 'Viên sỏi xám', html: createPebbleSVG(0, 48), w: 48, h: 38 },
+        { label: 'Viên sỏi vàng', html: createPebbleSVG(2, 48), w: 48, h: 38 },
+        { label: 'Hạt đỏ', html: createSeedSVG(SEED_COLORS[0], 34), w: 34, h: 34 },
+        { label: 'Hạt tím', html: createSeedSVG(SEED_COLORS[4], 34), w: 34, h: 34 },
+        { label: 'Lá xanh', html: createLeafSVG(0, 50), w: 50, h: 50 },
+        { label: 'Lá vàng', html: createLeafSVG(2, 50), w: 50, h: 50 }
+    ];
+
+    materials.forEach(mat => {
+        const btn = document.createElement('div');
+        btn.className = 'cursor-grab active:cursor-grabbing p-2.5 bg-white rounded-2xl shadow-md border-2 border-amber-200 hover:scale-105 transition-transform flex flex-col items-center shrink-0';
+        btn.innerHTML = `<div class="h-12 flex items-center justify-center">${mat.html}</div><span class="text-xs font-bold text-slate-700 mt-1">${mat.label}</span>`;
+
+        attachDragHandler(btn, {
+            renderGhost: () => mat.html,
+            onDrop: (clientX, clientY) => spawnCreativePiece(clientX, clientY, mat.html)
+        });
+        tray.appendChild(btn);
+    });
+}
+
+function setCreativeHint(type) {
+    const box = document.getElementById('hint-preview');
+    if (!box) return;
+    if (type === 'house') {
+        box.innerHTML = `
+        <svg viewBox="0 0 120 90" class="w-full h-full">
+            <!-- Mái tam giác bằng que kem -->
+            <line x1="60" y1="12" x2="25" y2="42" stroke="#EF4444" stroke-width="6" stroke-linecap="round"/>
+            <line x1="60" y1="12" x2="95" y2="42" stroke="#EF4444" stroke-width="6" stroke-linecap="round"/>
+            <line x1="25" y1="42" x2="95" y2="42" stroke="#FACC15" stroke-width="6" stroke-linecap="round"/>
+            <!-- Thân nhà vuông -->
+            <line x1="32" y1="45" x2="32" y2="80" stroke="#FACC15" stroke-width="6" stroke-linecap="round"/>
+            <line x1="88" y1="45" x2="88" y2="80" stroke="#FACC15" stroke-width="6" stroke-linecap="round"/>
+            <line x1="32" y1="80" x2="88" y2="80" stroke="#22C55E" stroke-width="6" stroke-linecap="round"/>
+            <!-- Cửa bằng hột hạt -->
+            <circle cx="60" cy="65" r="7" fill="#A855F7"/>
+        </svg>`;
+    } else if (type === 'flower') {
+        box.innerHTML = `
+        <svg viewBox="0 0 120 90" class="w-full h-full">
+            <!-- Cành que kem + lá cây -->
+            <line x1="60" y1="42" x2="60" y2="84" stroke="#22C55E" stroke-width="5" stroke-linecap="round"/>
+            <ellipse cx="46" cy="66" rx="11" ry="6" transform="rotate(-25 46 66)" fill="#22C55E"/>
+            <ellipse cx="74" cy="62" rx="11" ry="6" transform="rotate(25 74 62)" fill="#84CC16"/>
+            <!-- Cánh hoa bằng hột hạt -->
+            <circle cx="60" cy="22" r="8" fill="#EF4444"/>
+            <circle cx="74" cy="32" r="8" fill="#EF4444"/>
+            <circle cx="68" cy="46" r="8" fill="#EF4444"/>
+            <circle cx="52" cy="46" r="8" fill="#EF4444"/>
+            <circle cx="46" cy="32" r="8" fill="#EF4444"/>
+            <circle cx="60" cy="34" r="7" fill="#FACC15"/>
+        </svg>`;
+    } else if (type === 'fish') {
+        box.innerHTML = `
+        <svg viewBox="0 0 120 90" class="w-full h-full">
+            <!-- Thân cá bằng viên sỏi -->
+            <ellipse cx="55" cy="45" rx="28" ry="18" fill="#9CA3AF"/>
+            <!-- Đuôi bằng lá cây -->
+            <polygon points="82,45 106,28 102,62" fill="#22C55E"/>
+            <!-- Mắt hột hạt -->
+            <circle cx="38" cy="41" r="4" fill="#EF4444"/>
+        </svg>`;
+    }
+}
+
+// Đặt nguyên vật liệu lên bảng sáng tạo tự do (cho phép di chuyển lại và chạm để xoay)
+function spawnCreativePiece(clientX, clientY, svgHTML) {
+    const canvas = document.getElementById('creative-canvas');
+    const rect = canvas.getBoundingClientRect();
+
+    // Chỉ đặt khi thả vào trong khu vực sáng tạo
+    if (clientX < rect.left || clientX > rect.right || clientY < rect.top || clientY > rect.bottom) {
+        return;
+    }
+
+    soundApplause();
+    showFeedbackToast('👏 Giỏi quá! 👏', 'success');
+    speakVietnamese('Giỏi quá!');
+    const piece = document.createElement('div');
+    piece.className = 'absolute cursor-move select-none transition-transform duration-150';
+    piece.style.left = (clientX - rect.left) + 'px';
+    piece.style.top = (clientY - rect.top) + 'px';
+    piece.dataset.angle = '0';
+    piece.style.transform = 'translate(-50%, -50%) rotate(0deg)';
+    piece.innerHTML = svgHTML;
+
+    // Cho phép bé chạm để xoay 30 độ hoặc kéo di chuyển tiếp
+    let moved = false;
+    let startX = 0, startY = 0;
+
+    const onDown = (e) => {
+        e.stopPropagation();
+        const pt = e.touches ? e.touches[0] : e;
+        startX = pt.clientX;
+        startY = pt.clientY;
+        moved = false;
+        piece.style.zIndex = 50;
+
+        const onMove = (ev) => {
+            const p = ev.touches ? ev.touches[0] : ev;
+            if (Math.hypot(p.clientX - startX, p.clientY - startY) > 6) {
+                moved = true;
+            }
+            const cRect = canvas.getBoundingClientRect();
+            piece.style.left = (p.clientX - cRect.left) + 'px';
+            piece.style.top = (p.clientY - cRect.top) + 'px';
+        };
+
+        const onUp = (ev) => {
+            window.removeEventListener('mousemove', onMove);
+            window.removeEventListener('mouseup', onUp);
+            window.removeEventListener('touchmove', onMove);
+            window.removeEventListener('touchend', onUp);
+            piece.style.zIndex = 10;
+
+            const p = ev.changedTouches ? ev.changedTouches[0] : ev;
+            const cRect = canvas.getBoundingClientRect();
+
+            // Nếu kéo ra ngoài bảng thì xóa vật liệu đó
+            if (p.clientX < cRect.left || p.clientX > cRect.right || p.clientY < cRect.top || p.clientY > cRect.bottom) {
+                piece.remove();
+                soundTryAgain();
+                return;
+            }
+
+            // Nếu chỉ chạm nhẹ (không kéo) -> Xoay góc 30 độ để xếp mái nhà / cánh hoa dễ dàng
+            if (!moved) {
+                const nextAngle = (parseInt(piece.dataset.angle) + 30) % 360;
+                piece.dataset.angle = nextAngle;
+                piece.style.transform = `translate(-50%, -50%) rotate(${nextAngle}deg)`;
+                soundPickup();
+            }
+        };
+
+        window.addEventListener('mousemove', onMove);
+        window.addEventListener('mouseup', onUp);
+        window.addEventListener('touchmove', onMove, { passive: false });
+        window.addEventListener('touchend', onUp);
+    };
+
+    piece.addEventListener('mousedown', onDown);
+    piece.addEventListener('touchstart', onDown, { passive: false });
+
+    canvas.appendChild(piece);
+
+    // Thỉnh thoảng bạn thỏ khen ngợi khích lệ sáng tạo
+    if (canvas.children.length === 5 || canvas.children.length === 10) {
+        setBunnyMessage('Ôi, bức tranh của bé sáng tạo quá! Bé thử kết hợp thêm lá cây và sỏi xem sao nhé!', true);
+    }
+}
+
+/**
+ * ============================================================================
+ * 8. BỘ XỬ LÝ KÉO THẢ ĐA ĐIỂM (CHUỘT + MÀN HÌNH TIVI CẢM ỨNG)
+ * ============================================================================
+ */
+function attachDragHandler(element, { renderGhost, onDrop }) {
+    const startDrag = (e) => {
+        e.preventDefault();
+        soundPickup();
+
+        const point = e.touches ? e.touches[0] : e;
+        const ghost = document.createElement('div');
+        ghost.className = 'dragging-item';
+        ghost.innerHTML = renderGhost();
+        ghost.style.left = point.clientX + 'px';
+        ghost.style.top = point.clientY + 'px';
+        document.body.appendChild(ghost);
+
+        const moveDrag = (ev) => {
+            ev.preventDefault();
+            const p = ev.touches ? ev.touches[0] : ev;
+            ghost.style.left = p.clientX + 'px';
+            ghost.style.top = p.clientY + 'px';
+        };
+
+        const endDrag = (ev) => {
+            window.removeEventListener('mousemove', moveDrag);
+            window.removeEventListener('mouseup', endDrag);
+            window.removeEventListener('touchmove', moveDrag);
+            window.removeEventListener('touchend', endDrag);
+
+            const p = ev.changedTouches ? ev.changedTouches[0] : ev;
+            ghost.remove();
+            onDrop(p.clientX, p.clientY);
+        };
+
+        window.addEventListener('mousemove', moveDrag);
+        window.addEventListener('mouseup', endDrag);
+        window.addEventListener('touchmove', moveDrag, { passive: false });
+        window.addEventListener('touchend', endDrag);
+    };
+
+    element.addEventListener('mousedown', startDrag);
+    element.addEventListener('touchstart', startDrag, { passive: false });
+}
+</script>
+</body>
+</html>
